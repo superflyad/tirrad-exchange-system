@@ -8,6 +8,8 @@ Choose a preset, step through its event tape, then add an order to either lane. 
 
 The share button places only the two command sequences in the URL fragment. The fragment is not sent to GitHub Pages when loading the page, although anyone with the link can read the commands and browser extensions or analytics may observe the URL. Avoid putting private information in a scenario.
 
+The local case library can keep up to 24 named comparisons in this browser's storage. Those cases survive a page refresh, but clearing browser data or switching devices removes access to them. Export JSON to make a portable backup; import validates the same strict command and scenario shapes. No case data is sent to TES servers. The library is device-local storage, not a shared hosted database.
+
 The browser facade accepts limit, market, and cancel commands for the default symbol. Limit orders support GTC, IOC, and FOK. Each lane allows up to 64 commands; prices range from 1 to 1,000,000 integer ticks and quantities from 1 to 10,000. The facade emits only `{ "type": "...", "data": {...} }` public events and shows up to eight book levels per side. Account, multi-symbol, and persistent simulation workflows remain in the local Python API and dashboard.
 
 ## Build and preview locally

@@ -1,4 +1,5 @@
 export const MAX_COMMANDS = 64;
+export const MAX_SAVED_CASES = 24;
 const MAX_PRICE = 1_000_000;
 const MAX_QTY = 10_000;
 
@@ -55,6 +56,41 @@ export function validateScenario(value) {
     primary: value.primary.map(validateCommand),
     variant: value.variant.map(validateCommand),
   };
+}
+
+export function validateSavedCase(value) {
+  if (!exactKeys(value, ["id", "name", "createdAt", "scenario"])) {
+    throw new TypeError("invalid saved case format");
+  }
+  if (typeof value.id !== "string" ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value.id)) {
+    throw new TypeError("invalid saved case ID");
+  }
+  if (typeof value.name !== "string" || value.name !== value.name.trim() ||
+      value.name.length < 1 || value.name.length > 48) {
+    throw new TypeError("case name must contain 1 to 48 characters");
+  }
+  if (typeof value.createdAt !== "string" || Number.isNaN(Date.parse(value.createdAt)) ||
+      new Date(value.createdAt).toISOString() !== value.createdAt) {
+    throw new TypeError("invalid saved case date");
+  }
+  return Object.freeze({
+    id: value.id,
+    name: value.name,
+    createdAt: value.createdAt,
+    scenario: validateScenario(value.scenario),
+  });
+}
+
+export function validateCaseLibrary(value) {
+  if (!Array.isArray(value) || value.length > MAX_SAVED_CASES) {
+    throw new TypeError("case library exceeds the limit");
+  }
+  const cases = value.map(validateSavedCase);
+  if (new Set(cases.map((item) => item.id)).size !== cases.length) {
+    throw new TypeError("case library contains duplicate IDs");
+  }
+  return cases;
 }
 
 export function simulate(module, commands) {

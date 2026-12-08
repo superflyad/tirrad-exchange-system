@@ -16,7 +16,7 @@ TES is research software. It is designed for local experiments and analysis, not
 - Run seeded market sessions, strategy simulations, backtests, and benchmarks.
 - Save runs, verify replay results, and inspect events and market data.
 - Explore stored runs, live progress, and comparisons in the local dashboard.
-- Fork two order sequences in the browser and inspect the first divergent event or book state.
+- Fork two order sequences in the browser, inspect the first divergence, and save or export cases locally.
 
 ## Repository map
 

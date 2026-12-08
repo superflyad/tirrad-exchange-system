@@ -84,6 +84,18 @@
         </div>
       </section>
 
+      <section class="case-library" aria-labelledby="cases-title">
+        <div class="section-heading"><div><p class="eyebrow">02 / LOCAL CASE LIBRARY</p><h2 id="cases-title">Keep the evidence.</h2></div><p>Save cases in this browser, or export JSON to take them with you. Nothing is uploaded.</p></div>
+        <div class="case-tools">
+          <label>Case name<input id="case-name" type="text" maxlength="48" placeholder="e.g. IOC liquidity gap" autocomplete="off"></label>
+          <button id="save-case" type="button" class="submit-button">Save this comparison</button>
+          <button id="export-case" type="button">Export JSON ↓</button>
+          <label class="import-button">Import JSON ↑<input id="import-case" type="file" accept=".json,application/json"></label>
+        </div>
+        <div class="saved-heading"><h3>Saved on this device</h3><span id="saved-count">0 / 24 saved</span></div>
+        <ul id="saved-list" class="saved-list"></ul>
+      </section>
+
       <section class="closing"><p class="eyebrow">OPEN SOURCE / REPRODUCIBLE</p><h2>Inspect the rule.<br>Trust the trace.</h2><p>The playground is intentionally bounded to 64 commands. It runs in this tab, uses the same C++ matching core as the Python simulation, and sends no scenario to a server.</p><a href="https://github.com/superflyad/tirrad-exchange-system">Explore the repository ↗</a></section>
     </main>
     <footer><span>TES · TIRRAD EXCHANGE SYSTEM</span><span>Research simulation. No live trading.</span></footer>

@@ -4,7 +4,7 @@ import test from "node:test";
 import createTesEngine from "../../out/playground/site/tes-engine.js";
 import {
   decodeScenario, encodeScenario, firstDivergence, proofHash,
-  simulate, validateCommand, validateScenario,
+  simulate, validateCaseLibrary, validateCommand, validateSavedCase, validateScenario,
 } from "./core.js";
 
 const engine = await createTesEngine();
@@ -60,4 +60,20 @@ test("browser command parser rejects booleans, unknown fields, and invalid bound
   assert.throws(() => validateCommand(limit("BUY", 100, 10_001)), TypeError);
   assert.throws(() => validateCommand({ type: "cancel", order_id: 0 }), TypeError);
   assert.throws(() => validateCommand({ type: "market", side: "Bid", qty: 5 }), TypeError);
+});
+
+test("local case library rejects malformed cases and duplicate IDs", () => {
+  const saved = {
+    id: "a1b2c3d4-e5f6-4789-a123-b456789abcde",
+    name: "IOC liquidity gap",
+    createdAt: "2026-12-08T17:00:00.000Z",
+    scenario: { version: 1, primary: [limit("BUY", 100, 2)], variant: [] },
+  };
+  assert.deepEqual(validateCaseLibrary(JSON.parse(JSON.stringify([saved]))), [validateSavedCase(saved)]);
+  assert.throws(() => validateSavedCase({ ...saved, name: "  padded  " }), TypeError);
+  assert.throws(() => validateSavedCase({ ...saved, debug: true }), TypeError);
+  assert.throws(() => validateSavedCase({ ...saved, createdAt: "yesterday" }), TypeError);
+  assert.throws(() => validateSavedCase({ ...saved, scenario: { ...saved.scenario, debug: true } }), TypeError);
+  assert.throws(() => validateCaseLibrary([saved, saved]), TypeError);
+  assert.throws(() => validateCaseLibrary(Array(25).fill(saved)), TypeError);
 });

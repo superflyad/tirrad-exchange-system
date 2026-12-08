@@ -1,7 +1,7 @@
 import createTesEngine from "./tes-engine.js";
 import {
-  MAX_COMMANDS, decodeScenario, encodeScenario, firstDivergence,
-  proofHash, simulate, validateCommand, validateScenario,
+  MAX_COMMANDS, MAX_SAVED_CASES, decodeScenario, encodeScenario, firstDivergence,
+  proofHash, simulate, validateCaseLibrary, validateCommand, validateScenario,
 } from "./core.js";
 
 const limit = (side, price, qty, tif = "GTC") => ({ type: "limit", side, price, qty, tif });
@@ -27,6 +27,7 @@ const PRESETS = {
 };
 
 const byId = (id) => document.getElementById(id);
+const STORAGE_KEY = "tes.exchangeLab.cases.v1";
 const form = byId("order-form");
 let module;
 let scenario;
@@ -34,11 +35,78 @@ let executions;
 let step = 0;
 let timer = null;
 let revision = 0;
+let savedCases = [];
 
 function message(text, error = false) {
   const element = byId("message");
   element.textContent = text;
   element.classList.toggle("error", error);
+}
+
+function clearSharedLink() {
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+}
+
+function readCaseLibrary() {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return stored === null ? [] : validateCaseLibrary(JSON.parse(stored));
+}
+
+function writeCaseLibrary(cases) {
+  const validated = validateCaseLibrary(cases);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(validated));
+  savedCases = validated;
+  renderCaseLibrary();
+}
+
+function renderCaseLibrary() {
+  byId("saved-count").textContent = `${savedCases.length} / ${MAX_SAVED_CASES} saved`;
+  const list = byId("saved-list");
+  list.replaceChildren();
+  if (savedCases.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty-cases";
+    empty.textContent = "No saved cases yet. Save a comparison to revisit it on this device.";
+    list.append(empty);
+    return;
+  }
+  for (const item of savedCases) {
+    const row = document.createElement("li");
+    const details = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = item.name;
+    const date = document.createElement("span");
+    date.textContent = new Date(item.createdAt).toLocaleDateString();
+    details.append(name, date);
+    const load = document.createElement("button");
+    load.type = "button";
+    load.textContent = "Open";
+    load.addEventListener("click", () => {
+      scenario = validateScenario(item.scenario);
+      step = 0;
+      stopPlayback();
+      clearSharedLink();
+      document.querySelectorAll("[data-preset]").forEach((button) => button.classList.remove("active"));
+      message(`Opened ${item.name} from this device.`);
+      void recompute();
+    });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-case";
+    remove.textContent = "Delete";
+    remove.setAttribute("aria-label", `Delete ${item.name}`);
+    remove.addEventListener("click", () => {
+      if (!window.confirm(`Delete “${item.name}” from this device?`)) return;
+      try {
+        writeCaseLibrary(savedCases.filter((candidate) => candidate.id !== item.id));
+        message(`Deleted ${item.name}.`);
+      } catch (error) {
+        message(error instanceof Error ? error.message : String(error), true);
+      }
+    });
+    row.append(details, load, remove);
+    list.append(row);
+  }
 }
 
 function commandText(command) {
@@ -187,6 +255,7 @@ function stopPlayback() {
 
 function setPreset(name) {
   stopPlayback();
+  clearSharedLink();
   scenario = validateScenario({ version: 1, ...PRESETS[name] });
   step = 0;
   document.querySelectorAll("[data-preset]").forEach((button) => {
@@ -231,6 +300,7 @@ function bindControls() {
       const lane = form.elements.namedItem("lane").value;
       if (scenario[lane].length >= MAX_COMMANDS) throw new TypeError("lane has reached its 64-command limit");
       scenario[lane] = [...scenario[lane], submittedCommand()];
+      clearSharedLink();
       step = scenario[lane].length;
       stopPlayback();
       document.querySelectorAll("[data-preset]").forEach((button) => button.classList.remove("active"));
@@ -249,6 +319,7 @@ function bindControls() {
     button.addEventListener("click", () => {
       const lane = button.dataset.undo;
       scenario[lane] = scenario[lane].slice(0, -1);
+      clearSharedLink();
       stopPlayback();
       step = Math.min(step, Math.max(scenario.primary.length, scenario.variant.length));
       message(`Removed the last ${lane} command.`);
@@ -288,6 +359,49 @@ function bindControls() {
       message(error instanceof Error ? error.message : String(error), true);
     }
   });
+  byId("save-case").addEventListener("click", () => {
+    try {
+      const name = byId("case-name").value.trim();
+      encodeScenario(scenario);
+      writeCaseLibrary([{ id: crypto.randomUUID(), name, createdAt: new Date().toISOString(), scenario }, ...savedCases]);
+      byId("case-name").value = "";
+      message(`Saved ${name} on this device.`);
+    } catch (error) {
+      message(error instanceof Error ? error.message : String(error), true);
+    }
+  });
+  byId("export-case").addEventListener("click", () => {
+    try {
+      encodeScenario(scenario);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(scenario)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "tes-exchange-scenario.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      message("Scenario JSON exported.");
+    } catch (error) {
+      message(error instanceof Error ? error.message : String(error), true);
+    }
+  });
+  byId("import-case").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 8_000) throw new TypeError("scenario file is too large");
+      scenario = validateScenario(JSON.parse(await file.text()));
+      stopPlayback();
+      clearSharedLink();
+      step = 0;
+      document.querySelectorAll("[data-preset]").forEach((button) => button.classList.remove("active"));
+      message("Scenario JSON imported. Save it to keep it on this device.");
+      void recompute();
+    } catch (error) {
+      message(error instanceof Error ? error.message : String(error), true);
+    } finally {
+      event.target.value = "";
+    }
+  });
 }
 
 async function start() {
@@ -299,7 +413,13 @@ async function start() {
     const shared = location.hash.startsWith("#s=") ? location.hash.slice(3) : null;
     scenario = shared ? decodeScenario(shared) : validateScenario({ version: 1, ...PRESETS.partial });
     bindControls();
-    message(shared ? "Shared scenario loaded." : "Example loaded. Edit either lane and compare its trace.");
+    try {
+      savedCases = readCaseLibrary();
+      message(shared ? "Shared scenario loaded." : "Example loaded. Edit either lane and compare its trace.");
+    } catch (error) {
+      message(`Case library could not be read: ${error instanceof Error ? error.message : String(error)}`, true);
+    }
+    renderCaseLibrary();
     await recompute();
   } catch (error) {
     byId("engine-state").textContent = "UNAVAILABLE";

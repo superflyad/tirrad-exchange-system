@@ -4,7 +4,7 @@
 
 #define TES_VERSION_MAJOR 0
 #define TES_VERSION_MINOR 1
-#define TES_VERSION_PATCH 0
+#define TES_VERSION_PATCH 1
 
 namespace tes {
 

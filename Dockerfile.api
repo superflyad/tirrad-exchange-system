@@ -1,0 +1,22 @@
+FROM python:3.14-slim AS build
+
+RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ ninja-build && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY requirements.txt ./
+RUN python -m pip install --no-cache-dir -r requirements.txt pybind11
+COPY engine ./engine
+RUN cmake -S engine -B out/build/host -G Ninja -DCMAKE_BUILD_TYPE=Release -DTES_BUILD_PYTHON_BINDINGS=ON \
+    && cmake --build out/build/host --target tes_engine_python
+
+FROM python:3.14-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 tes && mkdir /data && chown tes:tes /data
+WORKDIR /app
+COPY requirements.txt ./
+RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY sim ./sim
+COPY --from=build /app/out/build/host/tes_engine*.so ./
+ENV PYTHONPATH=/app PYTHONDONTWRITEBYTECODE=1 TES_RUN_STORE=sqlite TES_SQLITE_PATH=/data/tes_runs.sqlite TES_PUBLIC_MODE=1
+USER tes
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "sim.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

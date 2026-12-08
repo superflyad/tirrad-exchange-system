@@ -1,0 +1,15 @@
+FROM node:22-slim AS build
+WORKDIR /app
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web ./
+ENV NEXT_PUBLIC_TES_API_URL=/api/tes TES_API_ORIGIN=http://api:8000 NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_TES_PUBLIC_MODE=1
+RUN npm run build
+
+FROM node:22-slim
+WORKDIR /app
+COPY --from=build --chown=node:node /app ./
+ENV NODE_ENV=production NEXT_PUBLIC_TES_API_URL=/api/tes TES_API_ORIGIN=http://api:8000 NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_TES_PUBLIC_MODE=1
+USER node
+EXPOSE 3000
+CMD ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]

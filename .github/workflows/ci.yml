@@ -60,3 +60,17 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+
+  hosting:
+    name: Public hosting images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build API image
+        run: docker build -f Dockerfile.api -t tes-api:test .
+      - name: Build dashboard image
+        run: docker build -f Dockerfile.web -t tes-web:test .
+      - name: Validate proxy configuration
+        run: docker run --rm -e TES_DOMAIN=tes.example.com -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Validate Compose configuration
+        run: TES_DOMAIN=tes.example.com docker compose config --quiet

@@ -1,0 +1,11 @@
+{$TES_DOMAIN} {
+    encode zstd gzip
+    request_body {
+        max_size 8KB
+    }
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+    reverse_proxy web:3000
+}

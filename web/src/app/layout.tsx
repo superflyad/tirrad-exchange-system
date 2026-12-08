@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const isPublic = process.env.NEXT_PUBLIC_TES_PUBLIC_MODE === "1";
   return (
     <html lang="en">
       <body>
@@ -17,13 +18,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <nav>
               <Link href="/">Dashboard</Link>
               <Link href="/runs">Runs</Link>
-              <Link href="/workers">Workers</Link>
-              <Link href="/tournaments">Tournaments</Link>
+              {!isPublic && <Link href="/workers">Workers</Link>}
+              {!isPublic && <Link href="/tournaments">Tournaments</Link>}
               <Link href="/benchmarks">Benchmarks</Link>
               <Link href="/health">Health</Link>
             </nav>
           </aside>
-          <main>{children}</main>
+          <main>
+            {isPublic && <p role="note">Public demo: runs and their data are shared with every visitor. Use the browser lab for private experiments.</p>}
+            {children}
+          </main>
         </div>
       </body>
     </html>

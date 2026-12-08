@@ -71,6 +71,10 @@ def _queued_detail(detail: RunDetail) -> RunDetail:
 
 @router.post("/sessions/run", response_model=RunDetail)
 def run_session(payload: SessionRunRequest, request: Request) -> RunDetail:
+    public_gate = getattr(request.app.state, "public_run_gate", None)
+    if public_gate is not None:
+        with public_gate.claim(payload, request.app.state.run_store):
+            return _service(request).run_session(payload)
     if _use_queue(payload.mode, request):
         queue = _queue(request)
         if queue is None:

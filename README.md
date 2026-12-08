@@ -4,7 +4,7 @@
 [![Browser playground](https://github.com/superflyad/tirrad-exchange-system/actions/workflows/pages.yml/badge.svg)](https://github.com/superflyad/tirrad-exchange-system/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[Run the exchange lab in your browser](https://superflyad.github.io/tirrad-exchange-system/)** · [Releases](https://github.com/superflyad/tirrad-exchange-system/releases)
+**[Run the exchange lab in your browser](https://superflyad.github.io/tirrad-exchange-system/)** · [Releases](https://github.com/superflyad/tirrad-exchange-system/releases) · [Public dashboard hosting](docs/public-hosting.md)
 
 TES is a deterministic exchange simulator for market structure research and repeatable strategy experiments. Its C++20 engine handles order matching; Python validates commands and events, runs simulations, and persists results; a local FastAPI service and Next.js dashboard expose runs, replay data, and comparisons.
 
@@ -82,6 +82,8 @@ npm run build
 ```
 
 CI runs the engine, Python, and dashboard checks on changes to `main` and on pull requests. On Windows, generated CMake caches can retain an old Visual Studio compiler path after an upgrade; `cmake --fresh --preset debug-msvc` and `cmake --fresh --preset release-msvc-python` refresh those local caches.
+
+The full dashboard can be hosted with the included HTTPS Docker Compose stack and persistent SQLite volume; see [public hosting](docs/public-hosting.md). The repository's public GitHub Pages lab is available now. The server dashboard needs a host account and hostname before it can be published.
 
 Tagged `v*` releases publish a downloadable browser lab archive and SHA-256 checksum after validation. See [release process](docs/releases.md).
 

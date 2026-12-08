@@ -83,7 +83,7 @@ npm run build
 
 CI runs the engine, Python, and dashboard checks on changes to `main` and on pull requests. On Windows, generated CMake caches can retain an old Visual Studio compiler path after an upgrade; `cmake --fresh --preset debug-msvc` and `cmake --fresh --preset release-msvc-python` refresh those local caches.
 
-The full dashboard can be hosted with the included HTTPS Docker Compose stack and persistent SQLite volume; see [public hosting](docs/public-hosting.md). The repository's public GitHub Pages lab is available now. The server dashboard needs a host account and hostname before it can be published.
+The full dashboard can be hosted on Railway Free or with the included HTTPS Docker Compose stack and persistent SQLite volume; see [public hosting](docs/public-hosting.md). The repository's public GitHub Pages lab is available now. The server dashboard needs a host account before it can be published.
 
 Tagged `v*` releases publish a downloadable browser lab archive and SHA-256 checksum after validation. See [release process](docs/releases.md).
 

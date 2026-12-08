@@ -90,6 +90,7 @@ def test_usage_includes_core_commands() -> None:
     assert "./tes clean" in result.stdout
     assert "./tes presets" in result.stdout
     assert "./tes dev [--demo-run]" in result.stdout
+    assert "./tes playground build|preview" in result.stdout
 
 
 def test_dev_help_exits_success() -> None:

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071119">
+    <meta name="description" content="Run the real Tirrad Exchange System C++ matching engine in your browser. Inspect every fill and compare deterministic outcomes.">
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <title>TES Exchange Lab · Run the matching engine</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="./" aria-label="TES Exchange Lab home"><span class="mark">T</span><span>TES <small>EXCHANGE LAB</small></span></a>
+      <nav aria-label="Project links">
+        <a href="https://github.com/superflyad/tirrad-exchange-system">Source code ↗</a>
+        <a href="https://github.com/superflyad/tirrad-exchange-system#quick-start">Run locally ↗</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow"><span class="live-dot"></span> THE MATCHING ENGINE IS IN YOUR BROWSER</p>
+          <h1>Match. Inspect.<br><em>Prove.</em></h1>
+          <p class="lead">Place orders into the real TES C++ engine, watch every execution, and fork a scenario to find the exact step where outcomes change.</p>
+          <div class="hero-facts"><span>C++20 → WebAssembly</span><span>No account</span><span>No server execution</span></div>
+        </div>
+        <div class="hero-panel">
+          <div class="hero-panel-top"><span>LIVE ENGINE</span><span id="engine-state">LOADING</span></div>
+          <div class="hero-art" aria-hidden="true"><span class="art-line one"></span><span class="art-line two"></span><span class="art-line three"></span><span class="art-node a"></span><span class="art-node b"></span><span class="art-node c"></span><span class="art-node d"></span></div>
+          <div class="hero-panel-bottom"><span>Version <strong id="engine-version">—</strong></span><span>Deterministic by design</span></div>
+        </div>
+      </section>
+
+      <section class="lab" aria-labelledby="lab-title">
+        <div class="section-heading"><div><p class="eyebrow">01 / SCENARIO LAB</p><h2 id="lab-title">Change one order. See everything.</h2></div><p>Both lanes run independently through the same engine. Every state is recomputed from its command sequence.</p></div>
+        <div class="preset-bar" role="group" aria-label="Example scenarios">
+          <button class="preset active" data-preset="partial">Partial fill</button>
+          <button class="preset" data-preset="priority">Price priority</button>
+          <button class="preset" data-preset="tif">IOC vs FOK</button>
+          <button class="preset" data-preset="cancel">Cancel race</button>
+          <button id="share" class="share-button">Copy share link ↗</button>
+        </div>
+
+        <form id="order-form" class="composer">
+          <label>Lane<select name="lane"><option value="primary">Primary</option><option value="variant">Variant</option></select></label>
+          <label>Action<select name="type" id="command-type"><option value="limit">Limit order</option><option value="market">Market order</option><option value="cancel">Cancel order</option></select></label>
+          <label class="order-field">Side<select name="side"><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
+          <label class="order-field price-field">Price<input name="price" type="number" min="1" max="1000000" value="100" required></label>
+          <label class="order-field">Quantity<input name="qty" type="number" min="1" max="10000" value="5" required></label>
+          <label class="order-field tif-field">Time in force<select name="tif"><option value="GTC">GTC</option><option value="IOC">IOC</option><option value="FOK">FOK</option></select></label>
+          <label class="cancel-field" hidden>Order ID<input name="order_id" type="number" min="1" max="64" value="1"></label>
+          <button type="submit" class="submit-button">Add command →</button>
+        </form>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+
+        <div class="transport">
+          <div><span class="eyebrow">REPLAY CURSOR</span><strong id="step-label">Step 0 / 0</strong></div>
+          <div class="transport-buttons"><button id="first" aria-label="First step">|◀</button><button id="previous" aria-label="Previous step">◀</button><button id="play">Play ▶</button><button id="next" aria-label="Next step">▶</button><button id="last" aria-label="Last step">▶|</button></div>
+          <input id="scrubber" aria-label="Replay step" type="range" min="0" max="1" value="0">
+        </div>
+
+        <div class="comparison" aria-live="polite"><span>FIRST OUTPUT DIVERGENCE</span><strong id="divergence">—</strong><span id="divergence-note">Loading engine…</span></div>
+
+        <div class="lanes">
+          <article class="lane" id="primary-lane" aria-label="Primary scenario">
+            <div class="lane-head"><div><span class="lane-tag">A / PRIMARY</span><h3>Baseline</h3></div><button data-undo="primary">Undo last</button></div>
+            <div class="lane-meta"><span id="primary-count">0 commands</span><span id="primary-trades">0 trades</span></div>
+            <div class="book"><div><h4>BIDS <span>BUY</span></h4><div id="primary-bids" class="levels"></div></div><div><h4>ASKS <span>SELL</span></h4><div id="primary-asks" class="levels"></div></div></div>
+            <h4 class="tape-heading">EVENTS AT THIS STEP</h4><div id="primary-events" class="events"></div>
+            <div class="command-list"><h4>COMMAND SEQUENCE</h4><ol id="primary-commands"></ol></div>
+            <div class="fingerprint"><span>SHA-256 RUN FINGERPRINT</span><code id="primary-hash">calculating…</code></div>
+          </article>
+          <article class="lane variant" id="variant-lane" aria-label="Variant scenario">
+            <div class="lane-head"><div><span class="lane-tag">B / VARIANT</span><h3>Counterfactual</h3></div><button data-undo="variant">Undo last</button></div>
+            <div class="lane-meta"><span id="variant-count">0 commands</span><span id="variant-trades">0 trades</span></div>
+            <div class="book"><div><h4>BIDS <span>BUY</span></h4><div id="variant-bids" class="levels"></div></div><div><h4>ASKS <span>SELL</span></h4><div id="variant-asks" class="levels"></div></div></div>
+            <h4 class="tape-heading">EVENTS AT THIS STEP</h4><div id="variant-events" class="events"></div>
+            <div class="command-list"><h4>COMMAND SEQUENCE</h4><ol id="variant-commands"></ol></div>
+            <div class="fingerprint"><span>SHA-256 RUN FINGERPRINT</span><code id="variant-hash">calculating…</code></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="closing"><p class="eyebrow">OPEN SOURCE / REPRODUCIBLE</p><h2>Inspect the rule.<br>Trust the trace.</h2><p>The playground is intentionally bounded to 64 commands. It runs in this tab, uses the same C++ matching core as the Python simulation, and sends no scenario to a server.</p><a href="https://github.com/superflyad/tirrad-exchange-system">Explore the repository ↗</a></section>
+    </main>
+    <footer><span>TES · TIRRAD EXCHANGE SYSTEM</span><span>Research simulation. No live trading.</span></footer>
+  </body>
+</html>

@@ -78,6 +78,15 @@ Loads a saved run and prints its event and trade counts.
 
 Replays the saved event stream and prints its total event count.
 
+## Browser exchange lab
+
+```bash
+./tes playground build
+./tes playground preview
+```
+
+The build requires an activated Emscripten SDK 7.0.4 and Node.js 22+. Preview serves `out/playground/site` at <http://127.0.0.1:4173>. See [browser playground](browser-playground.md).
+
 ## Local operator stack
 
 ```bash

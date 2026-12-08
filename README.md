@@ -1,166 +1,82 @@
-# tirrad-exchange-system
+# Tirrad Exchange System
 
-TES (tirrad-exchange-system) is a deterministic exchange simulation project that pairs a C++ matching-engine core with Python-based simulation and analytics workflows plus observability tooling for run and trade inspection. The project is focused on reproducible market-structure analysis and strategy evaluation in a **non-HFT analytical context**, prioritizing explainability, repeatability, and baseline comparison over ultra-low-latency production concerns.
+[![CI](https://github.com/superflyad/tirrad-exchange-system/actions/workflows/ci.yml/badge.svg)](https://github.com/superflyad/tirrad-exchange-system/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Repository Layout
+TES is a deterministic exchange simulator for market structure research and repeatable strategy experiments. Its C++20 engine handles order matching; Python validates commands and events, runs simulations, and persists results; a local FastAPI service and Next.js dashboard expose runs, replay data, and comparisons.
 
-```
-engine/   C++ matching engine core
-python/   Python simulation + analytics orchestration
-dashboard/ dashboard and observability UI/backend
-scripts/  developer automation
-docs/     architecture and developer notes
-tests/    cross-module integration tests
-runs/     local run artifacts (gitkept, ignored contents)
-data/     local datasets/cache (gitkept, ignored contents)
-```
+TES is research software. It is designed for local experiments and analysis, not live trading or a production exchange.
 
+## What you can do
 
-## Architecture Snapshot (Tasks 7–10)
+- Submit limit and cancel commands to a deterministic matching engine.
+- Run seeded market sessions, strategy simulations, backtests, and benchmarks.
+- Save runs, verify replay results, and inspect events and market data.
+- Explore stored runs, live progress, and comparisons in the local dashboard.
 
-- **C++ engine is the behavior source of truth** for matching/execution and deterministic state transitions.
-- **`engine/python/bindings.cpp` is the serialization firewall** between C++ domain internals and Python workflows.
-- **Python event models are strict** and validated before downstream use.
-- **Python command models are strict** and validated before engine submission.
-- **Engine adapter** centralizes command/event interaction with the bindings layer.
-- **Simulation runner** coordinates deterministic run setup, execution, and artifact capture.
-- **Strategy interface** defines pluggable strategy-to-command behavior in a deterministic loop.
-- **Parallel Codex task workflow** uses bounded task slices with integration checks for low-conflict iteration.
+## Repository map
 
-### Verified architecture checks
+| Path | Purpose |
+| --- | --- |
+| `engine/` | C++20 matching engine, tests, benchmarks, and Python bindings |
+| `sim/` | Strict Python models, simulation, strategies, analytics, persistence, and API |
+| `web/` | Next.js dashboard and frontend tests |
+| `docs/` | Architecture, API, and workflow guides |
+| `examples/` | Runnable Python examples |
+| `tes` | Single command entry point for checks and local workflows |
+
+The Python-visible event contract is exactly `{ "type": "...", "data": {...} }`. The binding layer converts engine output before Python code validates it; see [architecture](docs/ARCHITECTURE.md).
+
+## Quick start
+
+Prerequisites: CMake 3.24+, a C++20 compiler, Python 3.14+, Node.js 22+, npm, and Bash. Windows users should run `./tes` from Git Bash and have Visual Studio 2026 C++ tools installed. Linux users need Ninja. The dashboard and API run locally on ports 3000 and 8000 by default.
 
 ```bash
-./tes check
-./tes check python
+git clone https://github.com/superflyad/tirrad-exchange-system.git
+cd tirrad-exchange-system
+python -m venv .venv
+```
+
+Activate the environment with `source .venv/bin/activate` on Linux/macOS or `source .venv/Scripts/activate` in Windows Git Bash, then:
+
+```bash
+python -m pip install -r requirements.txt pybind11 pytest
+npm ci --prefix web
 ./tes check python-release
-```
-
-### Roadmap
-
-- Task 11: strategy simulation loop
-- Task 12: analytics
-- Task 13: persistence
-- Task 14: API
-- Task 15: dashboard
-
-
-## Full Local Stack Workflow
-
-For the maintained clone-to-dashboard workflow, see [docs/local-development.md](docs/local-development.md). The short version is:
-
-```bash
-# start the persisted API and dashboard, then generate a demo run
 ./tes dev --demo-run
 ```
 
-Then open <http://127.0.0.1:3000>, confirm <http://127.0.0.1:3000/health> reports the API is OK, and inspect the printed `run_id` on the run detail/replay pages.
+Open <http://127.0.0.1:3000>. `dev --demo-run` starts the persisted API and dashboard, creates a sample run, and prints its run ID. Press Ctrl+C to stop both processes. The API health endpoint is <http://127.0.0.1:8000/health>. If a default port is busy, `./tes dev` prints the selected nearby port. See [local development](docs/local-development.md) for manual startup and configuration.
 
-## Local Dev Quickstart
+## Common commands
 
-> Placeholder quickstart commands (update as the project structure is finalized).
-
-### 1) Clone and enter the repository
-```powershell
-git clone <repo-url>
-cd tirrad-exchange-system
-```
-
-### 2) Set up Python environment (placeholder)
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -U pip
-# pip install -r requirements.txt
-```
-
-### 3) Configure and build C++ engine (Linux/macOS shell)
 ```bash
-./scripts/build_engine.sh
+./tes sim demo                 # deterministic crossing-order example
+./tes sim list-strategies      # available strategies
+./tes sim run --strategy crossing_taker
+./tes api serve --store sqlite # local API without the dashboard
+./tes api demo-run             # create a run through a running API
+./tes bench --json             # engine benchmark result
+./tes help
 ```
 
-### 3) Configure and build C++ components (placeholder)
-```powershell
-cmake -S . -B build -G "Ninja"
-cmake --build build --config Release
-```
+See the [CLI guide](docs/cli.md), [API guide](docs/api.md), and [dashboard guide](docs/dashboard.md) for more workflows.
 
-### 3b) Configure and build with CMake presets (cross-platform)
+## Validation
+
 ```bash
-# Engine-only build (default, no Python bindings)
-cmake --preset debug-ninja
-cmake --build --preset debug-ninja
-ctest --preset debug-ninja
-
-# Windows Visual Studio / MSVC (Visual Studio 2026, generator "Visual Studio 18 2026")
-cmake --preset debug-msvc
-cmake --build --preset debug-msvc --config Debug
-ctest --test-dir out/build/debug-msvc -C Debug --output-on-failure
-
-# Python bindings build (optional path)
-python3 -m pip install --user pybind11
-cmake --preset debug-ninja-python
-cmake --build --preset debug-ninja-python
-
-# Windows Visual Studio / MSVC + Python bindings
-py -3.11 -m pip install --user pybind11
-cmake --preset debug-msvc-python
-cmake --build --preset debug-msvc-python --config Debug
-
-# Prefer the active shell Python when multiple Python versions are installed
-cmake --preset debug-msvc-python ^
-  -DPython3_EXECUTABLE="$(Get-Command python).Source" ^
-  -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
-
-# Or use the helper script
-./scripts/configure_python_bindings.ps1 -Preset debug-msvc-python
-cmake --build --preset debug-msvc-python --config Debug
-
-# If MSBuild cannot open pythonXY.lib, pass explicit Python/pybind11 paths
-cmake --preset debug-msvc-python ^
-  -DPython3_EXECUTABLE="C:/Program Files/Python313/python.exe" ^
-  -DPython3_INCLUDE_DIR="C:/Program Files/Python313/Include" ^
-  -DPython3_LIBRARY="C:/Program Files/Python313/libs/python313.lib" ^
-  -Dpybind11_DIR="<pybind11 cmake dir>"
+./tes check                    # configure, build, and test the C++ engine
+./tes check python-release     # build Python bindings and run sim/tests
+cd web
+npm run type-check
+npm test
+npm run build
 ```
 
-When `TES_BUILD_PYTHON_BINDINGS=ON`, CMake discovers `pybind11` in this order:
-1. Vendored source at `engine/third_party/pybind11`.
-2. Preinstalled `pybind11` package discoverable by `find_package(pybind11 CONFIG ...)`.
+CI runs the engine, Python, and dashboard checks on changes to `main` and on pull requests. On Windows, generated CMake caches can retain an old Visual Studio compiler path after an upgrade; `cmake --fresh --preset debug-msvc` and `cmake --fresh --preset release-msvc-python` refresh those local caches.
 
-If neither is available, configure fails with an explicit installation hint.
-### 3c) Use the TES wrapper command (recommended)
-```bash
-# Show available configure presets
-./tes presets
+## Contributing and security
 
-# Run configure + build + test with default preset
-# - Windows Git Bash/MSYS: debug-msvc
-# - Linux/Codex:            debug-ninja
-./tes check
+Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before changing the strict command or event contracts. Use the [issue tracker](https://github.com/superflyad/tirrad-exchange-system/issues) for bugs and enhancements. Report vulnerabilities through the process in [SECURITY.md](SECURITY.md).
 
-# Run with an explicit preset
-./tes check debug-ninja
-./tes check debug-msvc
-
-# Python bindings checks
-# - Windows Git Bash/MSYS: release-msvc-python (Release + import smoke test)
-# - Linux/Codex:            debug-ninja-python (import smoke test)
-./tes check python
-
-# Force the python-release flow
-./tes check python-release
-
-# Remove generated build tree
-./tes clean
-```
-
-### 4) Run tests/checks (placeholder)
-```powershell
-# pytest -q
-# ctest --test-dir build --output-on-failure
-```
-
-
-### Windows Python bindings note
-
-On Windows/MSVC, run Python binding import checks in `Release` unless you are explicitly using a debug Python runtime. Debug-built extension modules can fail to import with standard release Python interpreters.
+Licensed under the [MIT License](LICENSE).

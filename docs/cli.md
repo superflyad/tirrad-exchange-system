@@ -4,13 +4,13 @@ The `./tes` command is the single entry point for build, validation, and simulat
 
 ## Validation commands
 
-### Run the default repository checks
+### Build and test the C++ engine
 
 ```bash
 ./tes check
 ```
 
-Runs the standard project validation flow across configured TES checks.
+Configures and builds the default CMake preset, then runs its CTest suite.
 
 ### Run Python-focused checks
 
@@ -18,7 +18,7 @@ Runs the standard project validation flow across configured TES checks.
 ./tes check python
 ```
 
-Runs the Python-targeted validation suite.
+Builds the Python bindings and runs `sim/tests` with pytest.
 
 ### Run Python release checks (minimum required for Python-only changes)
 
@@ -26,7 +26,7 @@ Runs the Python-targeted validation suite.
 ./tes check python-release
 ```
 
-Runs the Python release-grade validation suite.
+On Windows, builds the bindings in Release mode and runs `sim/tests`. On Linux, uses the Ninja Python preset. Both paths require `pybind11` and `pytest`.
 
 ## Simulation commands
 
@@ -36,7 +36,7 @@ Runs the Python release-grade validation suite.
 ./tes sim demo
 ```
 
-Runs the built-in deterministic demo simulation and prints the resulting run identifier.
+Runs two crossing orders and prints the event and trade counts.
 
 ### List available strategies
 
@@ -52,7 +52,7 @@ Prints the available strategy names that can be used with `./tes sim run`.
 ./tes sim run --strategy crossing_taker
 ```
 
-Runs a deterministic simulation using the `crossing_taker` strategy and returns run output metadata.
+Runs a deterministic simulation using the `crossing_taker` strategy and prints its summary.
 
 ### Save a simulation run
 
@@ -60,7 +60,7 @@ Runs a deterministic simulation using the `crossing_taker` strategy and returns 
 ./tes sim save
 ```
 
-Persists the current simulation output so it can be inspected and replayed later.
+Runs a built-in deterministic sample, saves it under `out/runs/`, and prints the saved path. Use the final directory name as `run_id` in the next commands.
 
 ### Inspect a saved run
 
@@ -68,7 +68,7 @@ Persists the current simulation output so it can be inspected and replayed later
 ./tes sim inspect <run_id>
 ```
 
-Loads a saved run by `run_id` and prints validated run details and event output.
+Loads a saved run and prints its event and trade counts.
 
 ### Replay a saved run
 
@@ -76,4 +76,13 @@ Loads a saved run by `run_id` and prints validated run details and event output.
 ./tes sim replay <run_id>
 ```
 
-Replays a previously saved run by `run_id` to reproduce behavior deterministically.
+Replays the saved event stream and prints its total event count.
+
+## Local operator stack
+
+```bash
+npm ci --prefix web
+./tes dev --demo-run
+```
+
+This starts the persisted API and dashboard and prints the sample run ID. See [local development](local-development.md) for ports and manual startup. Run `./tes help` for all entry points.

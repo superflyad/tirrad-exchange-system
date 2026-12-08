@@ -2,7 +2,7 @@
 
 ## Engine-only bootstrap (Linux/macOS shell)
 
-For early bring-up, build and test only the C++ engine with Python bindings disabled:
+To build and test only the C++ engine with Python bindings disabled:
 
 ```bash
 ./scripts/build_engine.sh
@@ -31,7 +31,7 @@ cmake --build --preset debug-ninja-python
 ### Windows (Visual Studio 2026 / MSVC)
 
 ```powershell
-py -3.11 -m pip install --user pybind11
+py -3.14 -m pip install pybind11 pytest
 cmake --preset release-msvc-python
 cmake --build --preset release-msvc-python --config Release
 ```
@@ -55,9 +55,9 @@ If CMake finds Python but MSBuild fails to open `pythonXY.lib`, configure with e
 
 ```powershell
 cmake --preset release-msvc-python `
-  -DPython3_EXECUTABLE="C:/Program Files/Python313/python.exe" `
-  -DPython3_INCLUDE_DIR="C:/Program Files/Python313/Include" `
-  -DPython3_LIBRARY="C:/Program Files/Python313/libs/python313.lib" `
+  -DPython3_EXECUTABLE="C:/Program Files/Python314/python.exe" `
+  -DPython3_INCLUDE_DIR="C:/Program Files/Python314/Include" `
+  -DPython3_LIBRARY="C:/Program Files/Python314/libs/python314.lib" `
   -Dpybind11_DIR="<pybind11 cmake dir>"
 ```
 
@@ -91,3 +91,4 @@ TES_BUILD_PYTHON_BINDINGS=ON ./scripts/build_engine.sh engine/build-py
 ```
 
 Windows note: use Release for Python binding import checks unless using a debug Python runtime.
+If Visual Studio was updated and CMake reports a missing compiler path from `out/build`, refresh the generated cache with `cmake --fresh --preset debug-msvc` or `cmake --fresh --preset release-msvc-python`.

@@ -219,6 +219,7 @@ data/*
 
 # TES engine C++ build output
 engine/build/
+out/
 
 # TES dashboard frontend artifacts
 web/.env.local

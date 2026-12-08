@@ -1,5 +1,7 @@
 # Contributing to Tirrad Exchange System (TES)
 
+Thanks for contributing. Start with the [README quick start](../README.md#quick-start) to build the bindings and run a local demo. Please search existing issues before opening a new one.
+
 ## Start with AGENTS.md
 Read `AGENTS.md` before making changes. It is the source of truth for repository contracts, architecture boundaries, and contributor behavior.
 
@@ -42,6 +44,10 @@ Minimum for Python-only changes:
 - `./tes check python-release`
 
 Do not claim tests passed unless they were actually run.
+
+For dashboard changes, run `npm run type-check`, `npm test`, and `npm run build` from `web/`. GitHub Actions runs engine, Python, and dashboard checks for pull requests.
+
+Before submitting a pull request, include a test for new behavior and a rejection test for any changed parser or validator. Keep generated files and local run data out of the commit.
 
 ## TES Architecture Layers
 - `engine/`: C++20 matching engine; source of truth for matching behavior.

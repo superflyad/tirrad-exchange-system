@@ -33,7 +33,7 @@ def create_app(
 
     app = FastAPI(
         title="Tirrad Exchange System API",
-        version="0.1.0",
+        version="0.1.1",
         description="Local API service for deterministic TES sessions and backtests.",
     )
     run_store = store or create_run_store(store=store_kind, sqlite_path=sqlite_path)

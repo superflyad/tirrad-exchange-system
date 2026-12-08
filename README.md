@@ -1,7 +1,10 @@
 # Tirrad Exchange System
 
 [![CI](https://github.com/superflyad/tirrad-exchange-system/actions/workflows/ci.yml/badge.svg)](https://github.com/superflyad/tirrad-exchange-system/actions/workflows/ci.yml)
+[![Browser playground](https://github.com/superflyad/tirrad-exchange-system/actions/workflows/pages.yml/badge.svg)](https://github.com/superflyad/tirrad-exchange-system/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**[Run the exchange lab in your browser](https://superflyad.github.io/tirrad-exchange-system/)** · [Releases](https://github.com/superflyad/tirrad-exchange-system/releases)
 
 TES is a deterministic exchange simulator for market structure research and repeatable strategy experiments. Its C++20 engine handles order matching; Python validates commands and events, runs simulations, and persists results; a local FastAPI service and Next.js dashboard expose runs, replay data, and comparisons.
 
@@ -13,6 +16,7 @@ TES is research software. It is designed for local experiments and analysis, not
 - Run seeded market sessions, strategy simulations, backtests, and benchmarks.
 - Save runs, verify replay results, and inspect events and market data.
 - Explore stored runs, live progress, and comparisons in the local dashboard.
+- Fork two order sequences in the browser and inspect the first divergent event or book state.
 
 ## Repository map
 
@@ -20,7 +24,7 @@ TES is research software. It is designed for local experiments and analysis, not
 | --- | --- |
 | `engine/` | C++20 matching engine, tests, benchmarks, and Python bindings |
 | `sim/` | Strict Python models, simulation, strategies, analytics, persistence, and API |
-| `web/` | Next.js dashboard and frontend tests |
+| `web/` | Next.js dashboard, static WebAssembly playground, and frontend tests |
 | `docs/` | Architecture, API, and workflow guides |
 | `examples/` | Runnable Python examples |
 | `tes` | Single command entry point for checks and local workflows |
@@ -28,6 +32,8 @@ TES is research software. It is designed for local experiments and analysis, not
 The Python-visible event contract is exactly `{ "type": "...", "data": {...} }`. The binding layer converts engine output before Python code validates it; see [architecture](docs/ARCHITECTURE.md).
 
 ## Quick start
+
+For a zero-install first run, open the [browser exchange lab](https://superflyad.github.io/tirrad-exchange-system/). It runs the C++ matching core locally in WebAssembly. See [browser playground](docs/browser-playground.md) for its command limits, replay fingerprints, and self-hosting instructions.
 
 Prerequisites: CMake 3.24+, a C++20 compiler, Python 3.14+, Node.js 22+, npm, and Bash. Windows users should run `./tes` from Git Bash and have Visual Studio 2026 C++ tools installed. Linux users need Ninja. The dashboard and API run locally on ports 3000 and 8000 by default.
 
@@ -57,6 +63,8 @@ Open <http://127.0.0.1:3000>. `dev --demo-run` starts the persisted API and dash
 ./tes api serve --store sqlite # local API without the dashboard
 ./tes api demo-run             # create a run through a running API
 ./tes bench --json             # engine benchmark result
+./tes playground build         # build the browser lab with Emscripten
+./tes playground preview       # preview the built lab at 127.0.0.1:4173
 ./tes help
 ```
 
@@ -74,6 +82,8 @@ npm run build
 ```
 
 CI runs the engine, Python, and dashboard checks on changes to `main` and on pull requests. On Windows, generated CMake caches can retain an old Visual Studio compiler path after an upgrade; `cmake --fresh --preset debug-msvc` and `cmake --fresh --preset release-msvc-python` refresh those local caches.
+
+Tagged `v*` releases publish a downloadable browser lab archive and SHA-256 checksum after validation. See [release process](docs/releases.md).
 
 ## Contributing and security
 

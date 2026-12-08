@@ -1,0 +1,124 @@
+export const MAX_COMMANDS = 64;
+const MAX_PRICE = 1_000_000;
+const MAX_QTY = 10_000;
+
+function exactKeys(value, expected) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const actual = Object.keys(value).sort();
+  return actual.length === expected.length && actual.every((key, index) => key === [...expected].sort()[index]);
+}
+
+function positiveInteger(value, maximum, name) {
+  if (!Number.isSafeInteger(value) || value < 1 || value > maximum) {
+    throw new TypeError(`${name} must be an integer from 1 to ${maximum}`);
+  }
+  return value;
+}
+
+export function validateCommand(command) {
+  if (command?.type === "limit" && exactKeys(command, ["type", "side", "price", "qty", "tif"])) {
+    if (command.side !== "BUY" && command.side !== "SELL") throw new TypeError("side must be BUY or SELL");
+    if (!["GTC", "IOC", "FOK"].includes(command.tif)) throw new TypeError("invalid time in force");
+    return Object.freeze({
+      type: "limit", side: command.side,
+      price: positiveInteger(command.price, MAX_PRICE, "price"),
+      qty: positiveInteger(command.qty, MAX_QTY, "quantity"),
+      tif: command.tif,
+    });
+  }
+  if (command?.type === "market" && exactKeys(command, ["type", "side", "qty"])) {
+    if (command.side !== "BUY" && command.side !== "SELL") throw new TypeError("side must be BUY or SELL");
+    return Object.freeze({
+      type: "market", side: command.side,
+      qty: positiveInteger(command.qty, MAX_QTY, "quantity"),
+    });
+  }
+  if (command?.type === "cancel" && exactKeys(command, ["type", "order_id"])) {
+    return Object.freeze({
+      type: "cancel",
+      order_id: positiveInteger(command.order_id, MAX_COMMANDS, "order ID"),
+    });
+  }
+  throw new TypeError("command shape is not supported by the browser playground");
+}
+
+export function validateScenario(value) {
+  if (!exactKeys(value, ["version", "primary", "variant"]) || value.version !== 1) {
+    throw new TypeError("invalid scenario format");
+  }
+  if (!Array.isArray(value.primary) || !Array.isArray(value.variant) ||
+      value.primary.length > MAX_COMMANDS || value.variant.length > MAX_COMMANDS) {
+    throw new TypeError("scenario exceeds the command limit");
+  }
+  return {
+    version: 1,
+    primary: value.primary.map(validateCommand),
+    variant: value.variant.map(validateCommand),
+  };
+}
+
+export function simulate(module, commands) {
+  if (!Array.isArray(commands) || commands.length > MAX_COMMANDS) {
+    throw new TypeError("scenario exceeds the command limit");
+  }
+  const exchange = new module.Exchange();
+  try {
+    const frames = [{ command: null, events: [], book: exchange.snapshot() }];
+    for (const raw of commands) {
+      const command = validateCommand(raw);
+      const events = command.type === "limit"
+        ? exchange.submitLimit(command.side, String(command.price), String(command.qty), command.tif)
+        : command.type === "market"
+          ? exchange.submitMarket(command.side, String(command.qty))
+          : exchange.cancel(String(command.order_id));
+      frames.push({ command, events, book: exchange.snapshot() });
+    }
+    return frames;
+  } finally {
+    exchange.delete();
+  }
+}
+
+export function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function firstDivergence(primary, variant) {
+  const length = Math.max(primary.length, variant.length);
+  for (let step = 0; step < length; step += 1) {
+    const left = primary[step];
+    const right = variant[step];
+    if (!left || !right || canonical({ events: left.events, book: left.book }) !==
+        canonical({ events: right.events, book: right.book })) return step;
+  }
+  return null;
+}
+
+export async function proofHash(engineVersion, frames) {
+  const encoded = new TextEncoder().encode(canonical({ engineVersion, frames }));
+  const digest = await crypto.subtle.digest("SHA-256", encoded);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function encodeScenario(raw) {
+  const value = validateScenario(raw);
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  if (bytes.length > 8_000) throw new TypeError("scenario is too large to share");
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+export function decodeScenario(encoded) {
+  if (typeof encoded !== "string" || encoded.length > 11_000 || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
+    throw new TypeError("invalid shared scenario");
+  }
+  const base64 = encoded.replaceAll("-", "+").replaceAll("_", "/");
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return validateScenario(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+}

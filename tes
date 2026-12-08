@@ -146,7 +146,28 @@ Usage:
   ./${SCRIPT_NAME} api demo-run [--api-url URL] [--steps N] [--symbol SYMBOL] [--seed SEED]
   ./${SCRIPT_NAME} worker run [--worker-id ID] [--poll-interval SECONDS] [--max-jobs N] [--sqlite-path PATH] [--once]
   ./${SCRIPT_NAME} bench [preset] [--json] [--output PATH]
+  ./${SCRIPT_NAME} playground build|preview
 USAGE
+}
+
+run_playground() {
+  local action="${1:-}"
+  local SCRIPT_DIR
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  case "${action}" in
+    build)
+      "${SCRIPT_DIR}/scripts/build_playground.sh"
+      ;;
+    preview)
+      local pybin
+      pybin="$(resolve_python)"
+      "${pybin}" -m http.server 4173 --bind 127.0.0.1 --directory "${SCRIPT_DIR}/out/playground/site"
+      ;;
+    *)
+      echo "Usage: ./${SCRIPT_NAME} playground build|preview" >&2
+      return 1
+      ;;
+  esac
 }
 
 select_available_port() {
@@ -542,6 +563,10 @@ main() {
     bench)
       shift
       run_bench "$@"
+      ;;
+    playground)
+      shift
+      run_playground "$@"
       ;;
     ""|-h|--help|help)
       usage

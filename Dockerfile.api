@@ -17,6 +17,5 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY sim ./sim
 COPY --from=build /app/out/build/host/tes_engine*.so ./
 ENV PYTHONPATH=/app PYTHONDONTWRITEBYTECODE=1 TES_RUN_STORE=sqlite TES_SQLITE_PATH=/data/tes_runs.sqlite TES_PUBLIC_MODE=1
-USER tes
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "sim.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["python", "-m", "sim.api.entrypoint"]

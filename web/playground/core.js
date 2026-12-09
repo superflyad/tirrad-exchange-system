@@ -134,6 +134,44 @@ export function firstDivergence(primary, variant) {
   return null;
 }
 
+export function analyzeFrames(frames) {
+  if (!Array.isArray(frames) || frames.length === 0) throw new TypeError("run has no frames");
+  let accepted = 0;
+  let rejected = 0;
+  let canceled = 0;
+  let trades = 0;
+  let volume = 0;
+  let notional = 0;
+  const path = [];
+  for (const [step, frame] of frames.entries()) {
+    let tradePrice = null;
+    for (const event of frame.events) {
+      if (event.type === "OrderAccepted") accepted += 1;
+      if (event.type === "OrderRejected" || event.type === "CancelRejected") rejected += 1;
+      if (event.type === "OrderCanceled") canceled += 1;
+      if (event.type === "TradeExecuted") {
+        trades += 1;
+        volume += event.data.qty;
+        notional += event.data.price * event.data.qty;
+        tradePrice = event.data.price;
+      }
+    }
+    path.push({
+      step,
+      bid: frame.book.bids[0]?.price ?? null,
+      ask: frame.book.asks[0]?.price ?? null,
+      tradePrice,
+    });
+  }
+  const last = path.at(-1);
+  return {
+    accepted, rejected, canceled, trades, volume,
+    vwap: volume === 0 ? null : notional / volume,
+    spread: last.bid === null || last.ask === null ? null : last.ask - last.bid,
+    path,
+  };
+}
+
 export async function proofHash(engineVersion, frames) {
   const encoded = new TextEncoder().encode(canonical({ engineVersion, frames }));
   const digest = await crypto.subtle.digest("SHA-256", encoded);

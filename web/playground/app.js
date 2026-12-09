@@ -1,6 +1,6 @@
 import createTesEngine from "./tes-engine.js";
 import {
-  MAX_COMMANDS, MAX_SAVED_CASES, decodeScenario, encodeScenario, firstDivergence,
+  MAX_COMMANDS, MAX_SAVED_CASES, analyzeFrames, decodeScenario, encodeScenario, firstDivergence,
   proofHash, simulate, validateCaseLibrary, validateCommand, validateScenario,
 } from "./core.js";
 
@@ -164,6 +164,66 @@ function levelList(id, levels, kind) {
   }
 }
 
+const svgNode = (name, attributes) => {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+  return node;
+};
+
+function renderPriceChart(name, path, cursor) {
+  const chart = byId(`${name}-price-chart`);
+  chart.replaceChildren();
+  const values = path.flatMap((point) => [point.bid, point.ask, point.tradePrice]).filter((value) => value !== null);
+  if (values.length === 0) {
+    byId(`${name}-price-range`).textContent = "No prices yet";
+    return;
+  }
+  const minimum = Math.min(...values);
+  const maximum = Math.max(...values);
+  const x = (index) => 24 + index / Math.max(1, path.length - 1) * 552;
+  const y = (value) => maximum === minimum ? 75 : 130 - (value - minimum) / (maximum - minimum) * 110;
+  byId(`${name}-price-range`).textContent = `${minimum} – ${maximum} ticks`;
+  for (const key of ["bid", "ask"]) {
+    let segment = [];
+    const flush = () => {
+      if (segment.length > 1) chart.append(svgNode("polyline", { class: `price-series ${key}`, points: segment.join(" ") }));
+      else if (segment.length === 1) chart.append(svgNode("circle", { class: `price-point ${key}`, cx: segment[0].split(",")[0], cy: segment[0].split(",")[1], r: 3 }));
+      segment = [];
+    };
+    for (const point of path) {
+      if (point[key] === null) { flush(); continue; }
+      segment.push(`${x(point.step)},${y(point[key])}`);
+    }
+    flush();
+  }
+  for (const point of path) {
+    if (point.tradePrice !== null) chart.append(svgNode("circle", { class: "price-trade", cx: x(point.step), cy: y(point.tradePrice), r: 4 }));
+  }
+  chart.append(svgNode("line", { class: "price-cursor", x1: x(cursor), x2: x(cursor), y1: 12, y2: 136 }));
+}
+
+function renderAnalytics(name, frames, cursor) {
+  const summary = analyzeFrames(frames.slice(0, cursor + 1));
+  const metrics = byId(`${name}-metrics`);
+  metrics.replaceChildren();
+  const items = [
+    ["Trades", summary.trades], ["Volume", summary.volume],
+    ["VWAP", summary.vwap === null ? "—" : summary.vwap.toFixed(2)],
+    ["Spread", summary.spread === null ? "—" : summary.spread],
+    ["Accepted", summary.accepted], ["Rejected", summary.rejected],
+  ];
+  for (const [label, value] of items) {
+    const card = document.createElement("div");
+    const caption = document.createElement("span");
+    const number = document.createElement("strong");
+    caption.textContent = label;
+    number.textContent = String(value);
+    card.append(caption, number);
+    metrics.append(card);
+  }
+  renderPriceChart(name, analyzeFrames(frames).path, cursor);
+}
+
 function renderLane(name) {
   const frames = executions[name];
   const commands = scenario[name];
@@ -174,6 +234,7 @@ function renderLane(name) {
   byId(`${name}-trades`).textContent = `${trades} trade${trades === 1 ? "" : "s"}`;
   levelList(`${name}-bids`, frame.book.bids, "bid");
   levelList(`${name}-asks`, frame.book.asks, "ask");
+  renderAnalytics(name, frames, cursor);
 
   const eventContainer = byId(`${name}-events`);
   eventContainer.replaceChildren();

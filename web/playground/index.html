@@ -69,6 +69,13 @@
             <div class="lane-head"><div><span class="lane-tag">A / PRIMARY</span><h3>Baseline</h3></div><button data-undo="primary">Undo last</button></div>
             <div class="lane-meta"><span id="primary-count">0 commands</span><span id="primary-trades">0 trades</span></div>
             <div class="book"><div><h4>BIDS <span>BUY</span></h4><div id="primary-bids" class="levels"></div></div><div><h4>ASKS <span>SELL</span></h4><div id="primary-asks" class="levels"></div></div></div>
+            <section class="lane-analytics" aria-label="Baseline run analytics">
+              <div class="analytics-head"><h4>RUN ANALYTICS</h4><span>Totals through replay cursor</span></div>
+              <div id="primary-metrics" class="run-metrics"></div>
+              <div class="price-chart-head"><span>PRICE PATH / ALL STEPS</span><span id="primary-price-range">—</span></div>
+              <svg id="primary-price-chart" class="price-chart" viewBox="0 0 600 150" role="img" aria-label="Baseline best bid, best ask, and trades by step"></svg>
+              <div class="chart-legend"><span class="bid">Best bid</span><span class="ask">Best ask</span><span class="trade">Trade</span><span class="cursor">Cursor</span></div>
+            </section>
             <h4 class="tape-heading">EVENTS AT THIS STEP</h4><div id="primary-events" class="events"></div>
             <div class="command-list"><h4>COMMAND SEQUENCE</h4><ol id="primary-commands"></ol></div>
             <div class="fingerprint"><span>SHA-256 RUN FINGERPRINT</span><code id="primary-hash">calculating…</code></div>
@@ -77,6 +84,13 @@
             <div class="lane-head"><div><span class="lane-tag">B / VARIANT</span><h3>Counterfactual</h3></div><button data-undo="variant">Undo last</button></div>
             <div class="lane-meta"><span id="variant-count">0 commands</span><span id="variant-trades">0 trades</span></div>
             <div class="book"><div><h4>BIDS <span>BUY</span></h4><div id="variant-bids" class="levels"></div></div><div><h4>ASKS <span>SELL</span></h4><div id="variant-asks" class="levels"></div></div></div>
+            <section class="lane-analytics" aria-label="Counterfactual run analytics">
+              <div class="analytics-head"><h4>RUN ANALYTICS</h4><span>Totals through replay cursor</span></div>
+              <div id="variant-metrics" class="run-metrics"></div>
+              <div class="price-chart-head"><span>PRICE PATH / ALL STEPS</span><span id="variant-price-range">—</span></div>
+              <svg id="variant-price-chart" class="price-chart" viewBox="0 0 600 150" role="img" aria-label="Counterfactual best bid, best ask, and trades by step"></svg>
+              <div class="chart-legend"><span class="bid">Best bid</span><span class="ask">Best ask</span><span class="trade">Trade</span><span class="cursor">Cursor</span></div>
+            </section>
             <h4 class="tape-heading">EVENTS AT THIS STEP</h4><div id="variant-events" class="events"></div>
             <div class="command-list"><h4>COMMAND SEQUENCE</h4><ol id="variant-commands"></ol></div>
             <div class="fingerprint"><span>SHA-256 RUN FINGERPRINT</span><code id="variant-hash">calculating…</code></div>

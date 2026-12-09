@@ -3,7 +3,7 @@ import test from "node:test";
 
 import createTesEngine from "../../out/playground/site/tes-engine.js";
 import {
-  decodeScenario, encodeScenario, firstDivergence, proofHash,
+  analyzeFrames, decodeScenario, encodeScenario, firstDivergence, proofHash,
   simulate, validateCaseLibrary, validateCommand, validateSavedCase, validateScenario,
 } from "./core.js";
 
@@ -35,6 +35,23 @@ test("IOC trades available quantity while FOK rejects an insufficient fill", () 
   assert.equal(ioc[2].events.some((event) => event.type === "TradeExecuted"), true);
   assert.equal(fok[2].events.some((event) => event.type === "TradeExecuted"), false);
   assert.equal(firstDivergence(ioc, fok), 2);
+});
+
+test("run analytics follow executed events and book snapshots at each replay step", () => {
+  const frames = simulate(engine, [limit("SELL", 100, 8), limit("BUY", 99, 2), limit("BUY", 101, 5)]);
+  const beforeTrade = analyzeFrames(frames.slice(0, 3));
+  assert.equal(beforeTrade.trades, 0);
+  assert.equal(beforeTrade.vwap, null);
+  assert.equal(beforeTrade.spread, 1);
+  const result = analyzeFrames(frames);
+  assert.equal(result.accepted, 2);
+  assert.equal(result.rejected, 0);
+  assert.equal(result.trades, 1);
+  assert.equal(result.volume, 5);
+  assert.equal(result.vwap, 100);
+  assert.equal(result.spread, 1);
+  assert.deepEqual(result.path.at(-1), { step: 3, bid: 99, ask: 100, tradePrice: 100 });
+  assert.throws(() => analyzeFrames([]), TypeError);
 });
 
 test("identical command streams produce identical proof hashes", async () => {
